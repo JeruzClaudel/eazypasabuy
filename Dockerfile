@@ -1,4 +1,7 @@
-# Stage 1: Build Vite Assets
+
+# ==========================================
+# STAGE 1: BUILD LARAVEL VITE ASSETS
+# ==========================================
 FROM node:20-alpine AS node-builder
 
 WORKDIR /build
@@ -7,30 +10,37 @@ COPY package*.json ./
 RUN npm ci
 
 COPY . .
-RUN npm run build
 
-# Stage 2: PHP & Apache Production Image
+RUN test -f vite.config.js \
+    && test -f resources/css/app.css \
+    && test -f resources/js/app.js \
+    && npm run build
+
+
+# ==========================================
+# STAGE 2: LARAVEL PHP APACHE
+# ==========================================
 FROM php:8.3-apache
 
-# Set working directory
 WORKDIR /var/www/html
 
-# Install system dependencies
+# Install required system libraries
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpng-dev \
-    libjpeg-dev \
+    libjpeg62-turbo-dev \
     libfreetype6-dev \
     libzip-dev \
     libicu-dev \
-    git \
+    libonig-dev \
     unzip \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
 # Install PHP extensions
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) \
-    pdo \
+RUN docker-php-ext-configure gd \
+    --with-freetype \
+    --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" \
     pdo_mysql \
     mbstring \
     bcmath \
@@ -41,48 +51,42 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     pcntl
 
 # Install Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Copy application files
+# Copy Laravel application
 COPY . .
 
-# Copy built Vite assets from node builder
+# Copy compiled Vite assets
 COPY --from=node-builder /build/public/build ./public/build
 
-# Install PHP dependencies using composer.lock
-RUN composer install --no-dev --no-interaction --optimize-autoloader
+# Install Laravel dependencies
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader
 
-# Set proper permissions
-RUN chmod -R 755 storage bootstrap/cache \
-    && chmod -R 777 storage bootstrap/cache
+# Configure Laravel permissions
+RUN chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R ug+rwX storage bootstrap/cache
 
-# Configure Apache
-RUN a2enmod rewrite
-RUN a2enmod headers
+# Enable Apache modules
+RUN a2enmod rewrite headers
 
-# Remove default Apache config
-RUN rm /etc/apache2/sites-enabled/000-default.conf
+# Configure Apache to use Render's runtime PORT
+ENV PORT=10000
 
-# Create Apache VirtualHost configuration
-RUN cat > /etc/apache2/sites-enabled/laravel.conf << 'EOF'
-<VirtualHost *:80>
+RUN sed -i 's/^Listen 80$/Listen ${PORT}/' /etc/apache2/ports.conf
+
+# Configure Apache VirtualHost
+RUN cat > /etc/apache2/sites-available/laravel.conf << 'EOF'
+<VirtualHost *:${PORT}>
     DocumentRoot /var/www/html/public
 
     <Directory /var/www/html/public>
-        Options Indexes FollowSymLinks
+        Options -Indexes +FollowSymLinks
         AllowOverride All
         Require all granted
-        
-        <IfModule mod_rewrite.c>
-            RewriteEngine On
-            RewriteCond %{REQUEST_FILENAME} !-f
-            RewriteCond %{REQUEST_FILENAME} !-d
-            RewriteRule ^ index.php [L]
-        </IfModule>
-    </Directory>
-
-    <Directory /var/www/html/storage/logs>
-        Require all denied
     </Directory>
 
     ErrorLog ${APACHE_LOG_DIR}/error.log
@@ -90,20 +94,14 @@ RUN cat > /etc/apache2/sites-enabled/laravel.conf << 'EOF'
 </VirtualHost>
 EOF
 
-# Set environment for production
+RUN a2dissite 000-default.conf \
+    && a2ensite laravel.conf
+
+# Production environment
 ENV APP_ENV=production
 ENV LOG_CHANNEL=stderr
 
-# Support Render's PORT environment variable (default to 8080 if not set)
-ENV PORT=8080
-RUN sed -i "s/Listen 80/Listen ${PORT}/g" /etc/apache2/ports.conf
+EXPOSE 10000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:${PORT}/ || exit 1
-
-# Expose port (Render will override with PORT env var)
-EXPOSE 8080
-
-# Start Apache in foreground
-CMD ["apache2ctl", "-D", "FOREGROUND"]
+# Start Apache
+CMD ["apache2-foreground"]
