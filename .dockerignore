@@ -37,7 +37,7 @@ bootstrap/cache/*
 !storage/logs/.gitkeep
 
 # Docker
-Dockerfile
+
 docker-compose.yml
 .dockerignore
 
@@ -53,10 +53,10 @@ phpunit.xml
 dev.md
 README.md
 *.md
-vite.config.js
-tailwind.config.js
-postcss.config.js
-webpack.mix.js
+
+
+
+
 
 # CI/CD
 .github
