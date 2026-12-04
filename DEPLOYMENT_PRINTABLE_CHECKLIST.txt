@@ -1,0 +1,219 @@
+================================================================================
+PASABUY INFINITYFREE DEPLOYMENT - PRINTABLE CHECKLIST
+Estimated Time: 30-45 minutes
+Created: December 2, 2026
+================================================================================
+
+BEFORE YOU START
+================================================================================
+□ Have InfinityFree account credentials ready
+□ Have FTP credentials for file upload
+□ Have phpMyAdmin access working
+□ Have text editor ready (for .env editing)
+□ Allocate 1 hour for entire process
+□ Read DEPLOYMENT_START_HERE.md first
+
+STEP 1: PREPARE LOCAL ENVIRONMENT (5 min)
+================================================================================
+□ Ensure pasabuy-app folder ready on your local machine
+□ Verify these critical files exist:
+  □ .env.infinity
+  □ .htaccess (in root)
+  □ public/.htaccess
+  □ database/DEPLOYMENT_SETUP.sql
+□ Create backup of pasabuy-app folder
+□ Note down InfinityFree database credentials (if already created)
+
+STEP 2: UPLOAD APPLICATION FILES VIA FTP (10 min)
+================================================================================
+□ Open FTP client (FileZilla, WinSCP, etc.)
+□ Connect using InfinityFree FTP credentials
+□ Navigate to public_html folder
+□ Create folder named: pasabuy
+□ Upload entire pasabuy-app/ contents to public_html/pasabuy/
+
+Upload Strategy Check:
+□ OPTION A (Easier): Upload vendor/ folder (recommended)
+  □ Upload takes 15-20 min (vendor/ is 150MB+)
+  □ No SSH/composer needed
+  
+□ OPTION B (Faster): Skip vendor/, use composer on server
+  □ Upload takes 5 min
+  □ Need SSH access to server
+  □ See COMPOSER_VERIFICATION.md for steps
+
+□ Verify upload complete - no errors
+□ Note your app URL: http://your-domain.com/pasabuy
+
+STEP 3: CREATE DATABASE ON INFINITYFREE (5 min)
+================================================================================
+□ Login to InfinityFree account
+□ Go to MySQL Databases section (if not created)
+□ Note database credentials:
+  - Database Name: ___________________
+  - Database User: ___________________
+  - Host: _____________________ (usually sql###.infinityfree.com)
+  - Password: ___________________
+
+□ Open phpMyAdmin from InfinityFree dashboard
+□ Select your database from left sidebar
+□ Click "Import" tab
+□ Upload file: database/DEPLOYMENT_SETUP.sql
+□ Click "Go" to import
+□ Wait for completion message
+□ Verify tables created:
+  □ Table "sessions" exists
+  □ Table "products" exists (shows 25 items)
+  □ Table "items" exists
+  □ Other 4 tables visible in list
+
+STEP 4: CONFIGURE ENVIRONMENT (.env) ON SERVER (5 min)
+================================================================================
+□ Open InfinityFree File Manager
+□ Navigate to: public_html/pasabuy/
+□ Find file: .env (if not visible, check "Show Hidden Files")
+□ Edit .env file with these settings:
+
+  APP_NAME=Pasabuy
+  APP_ENV=production
+  APP_DEBUG=false
+  APP_URL=http://your-domain.com/pasabuy
+  
+  DB_CONNECTION=mysql
+  DB_HOST=sql###.infinityfree.com (from Step 3)
+  DB_PORT=3306
+  DB_DATABASE=your_db_name (from Step 3)
+  DB_USERNAME=your_db_user (from Step 3)
+  DB_PASSWORD=your_db_password (from Step 3)
+  
+  FILESYSTEM_DISK=public
+  SESSION_DRIVER=database
+
+□ If APP_KEY is empty:
+  □ Run: php artisan key:generate (via SSH if available)
+  □ OR manually set: APP_KEY=base64:XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+
+□ Save .env file
+
+STEP 5: TEST APPLICATION (10 min)
+================================================================================
+□ Open browser and go to: http://your-domain.com/pasabuy
+□ You should see login page
+□ Test Login:
+  □ Username: admin
+  □ Password: admin123
+  □ Click "Sign In"
+  □ Should redirect to /home with dashboard visible
+
+□ Verify Dashboard:
+  □ Left sidebar shows "Sessions" menu ✓
+  □ Left sidebar shows "Products" menu ✓
+  □ Welcome message visible ✓
+
+□ Test Admin Features:
+  □ Go to Sessions
+  □ Create new session (name, start time, end time)
+  □ Go to Products
+  □ Verify 25 initial items displayed ✓
+  □ Create new product with image
+  □ Verify image uploads and displays ✓
+
+□ Test Customer Features (new browser/incognito):
+  □ Go to /browse
+  □ See product list ✓
+  □ See "Sign In" button ✓
+  □ Verify guest cannot see pricing ✓
+
+□ Test Checkout (if logged in as customer):
+  □ Go to /browse
+  □ Add product to cart
+  □ Go to /cart
+  □ Proceed to checkout
+  □ Verify payment/completion flow ✓
+
+STEP 6: SECURE APPLICATION (2 min)
+================================================================================
+⚠️  CRITICAL - DO THIS IMMEDIATELY AFTER FIRST LOGIN
+
+□ Login as admin (admin/admin123)
+□ Go to dashboard
+□ Change admin password:
+  □ Click on profile/settings (if available)
+  □ OR create new admin account manually
+  □ Delete original admin account after creating new one
+
+□ Optional - Review settings:
+  □ Check APP_DEBUG=false in .env ✓
+  □ Verify APP_ENV=production in .env ✓
+  □ Confirm storage permissions set correctly ✓
+
+POST-DEPLOYMENT VERIFICATION
+================================================================================
+□ Application loads without errors
+□ Login functionality working
+□ Database connection successful
+□ File uploads working
+□ Admin panel accessible
+□ Customer browsing functional
+□ Shopping cart operational
+□ All 7 database tables populated
+□ Logs directory accessible (storage/logs/)
+
+TROUBLESHOOTING QUICK REFERENCE
+================================================================================
+Problem: "500 Internal Server Error"
+Solution: Check storage/logs/ for error messages
+         Verify DB_HOST is correct (not "localhost")
+         See TROUBLESHOOTING_GUIDE.md section 1
+
+Problem: "SQLSTATE Connection refused"
+Solution: Verify database credentials in .env
+         Check DB_HOST matches InfinityFree server
+         See TROUBLESHOOTING_GUIDE.md section 2
+
+Problem: "File uploads not working"
+Solution: Check storage/ directory permissions (755)
+         See STORAGE_STRUCTURE_GUIDE.md
+
+Problem: "Blank white page"
+Solution: Ensure APP_DEBUG=true temporarily to see errors
+         Check PHP version (7.4+)
+         See TROUBLESHOOTING_GUIDE.md
+
+For other issues: See TROUBLESHOOTING_GUIDE.md (10+ solutions)
+
+AFTER DEPLOYMENT - MAINTENANCE
+================================================================================
+□ Backup database weekly
+□ Monitor storage/logs/ for errors
+□ Change admin password monthly
+□ Keep file permissions correct (755 for dirs, 644 for files)
+□ Test file upload functionality weekly
+□ Monitor server disk space (storage/ directory)
+□ See STORAGE_STRUCTURE_GUIDE.md for backup procedures
+
+DEPLOYMENT COMPLETE ✓
+================================================================================
+If all checkboxes passed, your Pasabuy application is live on InfinityFree!
+
+Next Steps:
+1. Add your products to the system
+2. Create sessions for group buying events
+3. Share application URL with users
+4. Monitor for errors in storage/logs/
+5. Update passwords regularly
+
+Questions? See these files:
+- DEPLOYMENT_README.md (detailed guide)
+- TROUBLESHOOTING_GUIDE.md (problem solving)
+- QUICK_REFERENCE.txt (commands)
+- STORAGE_STRUCTURE_GUIDE.md (file management)
+
+================================================================================
+Deployment Date: ______________
+Server URL: ____________________________
+Admin Email: ____________________________
+Support Contact: ____________________________
+Notes: ________________________________________________________________
+       ________________________________________________________________
+================================================================================

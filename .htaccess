@@ -1,0 +1,14 @@
+# InfinityFree Configuration
+# This .htaccess file is for the root directory
+# It redirects requests to the public folder
+
+<IfModule mod_rewrite.c>
+    RewriteEngine on
+    
+    # If the request is not to a real file or directory
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    
+    # Rewrite to public folder
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
