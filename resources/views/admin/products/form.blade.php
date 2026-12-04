@@ -25,17 +25,26 @@
                     <label for="pasabuy_session_id" class="block text-sm font-semibold text-gray-700">Pasabuy Session</label>
                     <select id="pasabuy_session_id" name="pasabuy_session_id" required
                         class="mt-1 block w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
-                        <optgroup label="Active / Open Sessions">
-                            @forelse ($sessions->whereIn('status', ['active', 'open']) as $s)
+                        <optgroup label="Upcoming Sessions">
+                            @forelse ($sessions->where('status', 'upcoming') as $s)
                                 <option value="{{ $s->id }}" @selected(old('pasabuy_session_id', $selectedSessionId) == $s->id)>
-                                    {{ $s->title }} ({{ ucfirst($s->status) }})
+                                    {{ $s->title }}
                                 </option>
                             @empty
-                                <option disabled>No active or open sessions</option>
+                                <option disabled>No upcoming sessions</option>
+                            @endforelse
+                        </optgroup>
+                        <optgroup label="Active Sessions">
+                            @forelse ($sessions->where('status', 'active') as $s)
+                                <option value="{{ $s->id }}" @selected(old('pasabuy_session_id', $selectedSessionId) == $s->id)>
+                                    {{ $s->title }}
+                                </option>
+                            @empty
+                                <option disabled>No active sessions</option>
                             @endforelse
                         </optgroup>
                     </select>
-                    <p class="mt-1 text-xs text-gray-500">Only active and open sessions are available. Products cannot be added to closed or archived sessions.</p>
+                    <p class="mt-1 text-xs text-gray-500">Add products to upcoming sessions, then activate when ready. Products cannot be added to closed or archived sessions.</p>
                     @error('pasabuy_session_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
 

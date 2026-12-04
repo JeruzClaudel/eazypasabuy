@@ -3,7 +3,7 @@
         <div class="flex items-center justify-between">
             <div>
                 <h2 class="text-2xl font-extrabold text-gray-900 tracking-tight">Review Item Request</h2>
-                <p class="mt-0.5 text-sm text-gray-500">{{ $itemRequest->item_name }} by {{ $itemRequest->user->username }}</p>
+                <p class="mt-0.5 text-sm text-gray-500">{{ $itemRequest->item_name }} by {{ $itemRequest->user?->username ?? 'Unknown Customer' }}</p>
             </div>
             <a href="{{ route('admin.requests.index') }}" class="text-blue-600 hover:text-blue-700 text-sm font-bold">
                 ← Back to Requests
@@ -76,8 +76,13 @@
                             </div>
                             <div>
                                 <div class="text-xs font-bold uppercase text-gray-400">Requested By</div>
-                                <div class="text-sm font-semibold text-gray-900 mt-1">{{ $itemRequest->user->username }}</div>
-                                <div class="text-xs text-gray-600">{{ $itemRequest->user->facebook_name }}</div>
+                                @if ($itemRequest->user)
+                                    <div class="text-sm font-semibold text-gray-900 mt-1">{{ $itemRequest->user->username }}</div>
+                                    <div class="text-xs text-gray-600">{{ $itemRequest->user->facebook_name }}</div>
+                                @else
+                                    <div class="text-sm font-semibold text-gray-700 mt-1 italic">Customer account deleted</div>
+                                    <div class="text-xs text-gray-500">User ID: {{ $itemRequest->user_id }}</div>
+                                @endif
                             </div>
                         </div>
                         <div>
