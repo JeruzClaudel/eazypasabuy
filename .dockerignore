@@ -1,0 +1,72 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.vscode
+.idea
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+*.swp
+*.swo
+
+# Node
+node_modules
+npm-debug.log
+npm-debug.log.*
+yarn-error.log
+yarn-error.log.*
+.pnpm-debug.log
+
+# PHP
+vendor/
+.php_cs.cache
+.phpunit.result.cache
+phpunit.xml
+pail.log
+
+# Laravel
+.env
+.env.*.local
+.env.local
+storage/logs/*
+bootstrap/cache/*
+!bootstrap/cache/.gitkeep
+!storage/logs/.gitkeep
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Tests
+tests/
+phpunit.xml
+
+# Dev files
+dev.md
+README.md
+*.md
+vite.config.js
+tailwind.config.js
+postcss.config.js
+webpack.mix.js
+
+# CI/CD
+.github
+.gitlab-ci.yml
+.circleci
+.travis.yml
+
+# Misc
+.editorconfig
+.prettierrc
+.prettierignore
+.env.example
+Makefile
